@@ -357,115 +357,115 @@ class Device:
         link = self._build_url('packets')
         return self._perform_get_request(link=link, params=params).json()
 
-    def get_snapshots(self):
-        """
-        List of archived messages snapshots available for a device.
+    # def get_snapshots(self):
+    #     """
+    #     List of archived messages snapshots available for a device.
 
-        Retrieves a list of available snapshots for the specified device, identified by a 'dev-selector'. Snapshots are generated approximately once per day for all device messages and are stored in the archive for a limited time. This method allows users to identify which snapshots are available for download.
+    #     Retrieves a list of available snapshots for the specified device, identified by a 'dev-selector'. Snapshots are generated approximately once per day for all device messages and are stored in the archive for a limited time. This method allows users to identify which snapshots are available for download.
 
-        Parameters
-        ----------
-        None
+    #     Parameters
+    #     ----------
+    #     None
 
-        Returns
-        -------
-        snapshots : dict or None
-            The dict object containing information about available snapshots, including their timestamps and identifiers, or None if an error occurred.
+    #     Returns
+    #     -------
+    #     snapshots : dict or None
+    #         The dict object containing information about available snapshots, including their timestamps and identifiers, or None if an error occurred.
 
-        Examples
-        --------
-        >>> snapshots = device.get_snapshots()
-        >>> print(snapshots)
-        {'snapshots': [{'timestamp': 1610000000, 'id': 'snapshot1'},
-                    {'timestamp': 1610008600, 'id': 'snapshot2'},
-                    ...]}
+    #     Examples
+    #     --------
+    #     >>> snapshots = device.get_snapshots()
+    #     >>> print(snapshots)
+    #     {'snapshots': [{'timestamp': 1610000000, 'id': 'snapshot1'},
+    #                 {'timestamp': 1610008600, 'id': 'snapshot2'},
+    #                 ...]}
 
-        Notes
-        -----
-        - The 'dev-selector' is used to specify the device for which to list snapshots, usually by ID, configuration.ident, name, and other criteria.
-        - Snapshots are intended for diagnostic purposes only, such as restoring device messages in case of accidental changes or deletion. They should not be relied upon in production environments.
-        - The availability of snapshots and their periodic generation are not guaranteed, as this is part of internal functionality provided outside of the standard Flespi platform services.
-        - For regular device messages retrieval, always use the GET /gw/devices/{dev-selector}/messages API call instead of snapshots.
+    #     Notes
+    #     -----
+    #     - The 'dev-selector' is used to specify the device for which to list snapshots, usually by ID, configuration.ident, name, and other criteria.
+    #     - Snapshots are intended for diagnostic purposes only, such as restoring device messages in case of accidental changes or deletion. They should not be relied upon in production environments.
+    #     - The availability of snapshots and their periodic generation are not guaranteed, as this is part of internal functionality provided outside of the standard Flespi platform services.
+    #     - For regular device messages retrieval, always use the GET /gw/devices/{dev-selector}/messages API call instead of snapshots.
 
-        See Also
-        --------
-        get_snapshot : For downloading a specific snapshot identified by its timestamp.
-        get_messages : For retrieving messages from the device, which is the recommended method for regular message access.
-        """
-        link = self._build_url('snapshots')
-        try:
-            return self._perform_get_request(link).json()
-        except requests.exceptions.HTTPError as http_err:
-            # Specific HTTP error
-            logging.error(f'HTTP error occurred: {http_err}')
-        except requests.exceptions.ConnectionError as conn_err:
-            # Network problem
-            logging.error(f'Connection error occurred: {conn_err}')
-        except requests.exceptions.Timeout as timeout_err:
-            # Request timeout
-            logging.error(f'Request timed out: {timeout_err}')
-        except requests.exceptions.RequestException as req_err:
-            # Catch-all for requests exceptions
-            logging.error(f'Error during request to {link}: {req_err}')
-        except Exception as e:
-            # Non-requests exceptions
-            logging.error(f'An unexpected error occurred: {e}')
-        return None
+    #     See Also
+    #     --------
+    #     get_snapshot : For downloading a specific snapshot identified by its timestamp.
+    #     get_messages : For retrieving messages from the device, which is the recommended method for regular message access.
+    #     """
+    #     link = self._build_url('snapshots')
+    #     try:
+    #         return self._perform_get_request(link).json()
+    #     except requests.exceptions.HTTPError as http_err:
+    #         # Specific HTTP error
+    #         logging.error(f'HTTP error occurred: {http_err}')
+    #     except requests.exceptions.ConnectionError as conn_err:
+    #         # Network problem
+    #         logging.error(f'Connection error occurred: {conn_err}')
+    #     except requests.exceptions.Timeout as timeout_err:
+    #         # Request timeout
+    #         logging.error(f'Request timed out: {timeout_err}')
+    #     except requests.exceptions.RequestException as req_err:
+    #         # Catch-all for requests exceptions
+    #         logging.error(f'Error during request to {link}: {req_err}')
+    #     except Exception as e:
+    #         # Non-requests exceptions
+    #         logging.error(f'An unexpected error occurred: {e}')
+    #     return None
 
-    def get_snapshot(self, output):
-        """
-        Download the latest snapshot file available for device messages and saves it to a file.
+    # def get_snapshot(self, output):
+    #     """
+    #     Download the latest snapshot file available for device messages and saves it to a file.
 
-        This method fetches the most recent snapshot archive for the specified device, identified by a 'dev-selector', and saves it to the specified output file. Snapshots are generated approximately once per day for all device messages and are stored in the archive for a limited time. The 'snapshot-selector' is used to specify the UNIX timestamp of the snapshot to be downloaded, which can be listed using the GET /gw/devices/{dev-selector}/snapshots API call.
+    #     This method fetches the most recent snapshot archive for the specified device, identified by a 'dev-selector', and saves it to the specified output file. Snapshots are generated approximately once per day for all device messages and are stored in the archive for a limited time. The 'snapshot-selector' is used to specify the UNIX timestamp of the snapshot to be downloaded, which can be listed using the GET /gw/devices/{dev-selector}/snapshots API call.
 
-        Parameters
-        ----------
-        output : str
-            The file path where the downloaded snapshot will be saved.
+    #     Parameters
+    #     ----------
+    #     output : str
+    #         The file path where the downloaded snapshot will be saved.
 
-        Returns
-        -------
-        None
+    #     Returns
+    #     -------
+    #     None
 
-        Examples
-        --------
-        >>> device.get_snapshot(output='device_snapshot.zip')
-        Snapshot downloaded and saved to 'device_snapshot.zip'.
+    #     Examples
+    #     --------
+    #     >>> device.get_snapshot(output='device_snapshot.zip')
+    #     Snapshot downloaded and saved to 'device_snapshot.zip'.
 
-        Notes
-        -----
-        - The 'dev-selector' specifies the device for which to download the snapshot, usually by ID, configuration.ident, name, and other criteria.
-        - Snapshots are intended for diagnostic purposes only, such as restoring device messages in case of accidental changes or deletion. They should not be relied upon in production environments.
-        - The availability of snapshots and their periodic generation are not guaranteed, as this is part of internal functionality provided outside of the standard Flespi platform services.
-        - For regular device messages retrieval, always use the GET /gw/devices/{dev-selector}/messages API call instead of snapshots.
+    #     Notes
+    #     -----
+    #     - The 'dev-selector' specifies the device for which to download the snapshot, usually by ID, configuration.ident, name, and other criteria.
+    #     - Snapshots are intended for diagnostic purposes only, such as restoring device messages in case of accidental changes or deletion. They should not be relied upon in production environments.
+    #     - The availability of snapshots and their periodic generation are not guaranteed, as this is part of internal functionality provided outside of the standard Flespi platform services.
+    #     - For regular device messages retrieval, always use the GET /gw/devices/{dev-selector}/messages API call instead of snapshots.
 
-        See Also
-        --------
-        get_messages : For retrieving messages from the device, which is the recommended method for regular message access.
-        """
-        snapshots_info = self.get_snapshots()
-        if snapshots_info is None or 'result' not in snapshots_info or not snapshots_info['result']:
-            logging.error(
-                "No snapshots available or failed to retrieve snapshots.")
-            return
+    #     See Also
+    #     --------
+    #     get_messages : For retrieving messages from the device, which is the recommended method for regular message access.
+    #     """
+    #     snapshots_info = self.get_snapshots()
+    #     if snapshots_info is None or 'result' not in snapshots_info or not snapshots_info['result']:
+    #         logging.error(
+    #             "No snapshots available or failed to retrieve snapshots.")
+    #         return
 
-        # Assuming the structure is {'result': [{'id': device_id, 'snapshots': [snapshot_ids]}]}
-        # and you want the latest snapshot from the first device in the list
-        latest_snapshot_id = max(snapshots_info['result'][0]['snapshots'])
+    #     # Assuming the structure is {'result': [{'id': device_id, 'snapshots': [snapshot_ids]}]}
+    #     # and you want the latest snapshot from the first device in the list
+    #     latest_snapshot_id = max(snapshots_info['result'][0]['snapshots'])
 
-        # Construct the link for the latest snapshot
-        # link = f'https://flespi.io/gw/devices/{self.device_number}/snapshots/{latest_snapshot_id}'
-        link = self._build_url(endpoint=f'snapshots/{latest_snapshot_id}')
+    #     # Construct the link for the latest snapshot
+    #     # link = f'https://flespi.io/gw/devices/{self.device_number}/snapshots/{latest_snapshot_id}'
+    #     link = self._build_url(endpoint=f'snapshots/{latest_snapshot_id}')
 
-        try:
-            snapshot_data = self._perform_get_request(link)
-            if snapshot_data.status_code == 200:
-                with open(output, 'wb') as f:
-                    for chunk in snapshot_data.iter_content(chunk_size=128):
-                        f.write(chunk)
-                logging.info(f"Snapshot data saved to {output}.")
-        except Exception as e:
-            logging.error(f"Failed to fetch or save snapshot data: {e}")
+    #     try:
+    #         snapshot_data = self._perform_get_request(link)
+    #         if snapshot_data.status_code == 200:
+    #             with open(output, 'wb') as f:
+    #                 for chunk in snapshot_data.iter_content(chunk_size=128):
+    #                     f.write(chunk)
+    #             logging.info(f"Snapshot data saved to {output}.")
+    #     except Exception as e:
+    #         logging.error(f"Failed to fetch or save snapshot data: {e}")
 
     # Remote control: settings
     def get_settings(self, all=True):

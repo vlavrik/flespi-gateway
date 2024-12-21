@@ -5,7 +5,7 @@ with open("README.md", "r", encoding="utf-8") as fh:
 
 setuptools.setup(
     name='flespi-gateway',
-    version='0.0.7',
+    version='0.0.8',
     description='The python wrapper of a gateway rest API of a flespi platform.',
     long_description=long_description,
     long_description_content_type="text/markdown",
