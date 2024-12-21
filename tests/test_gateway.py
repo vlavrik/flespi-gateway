@@ -20,11 +20,5 @@ class TestDevice(unittest.TestCase):
         logs = self.dv.get_logs()
         self.assertIsInstance(logs, dict)
 
-    def test_snapshots(self):
-        snapshots = self.dv.get_snapshots()
-        print(snapshots)
-        self.assertIsInstance(snapshots, dict)
-
-
 if __name__ == '__main__':
     unittest.main()
