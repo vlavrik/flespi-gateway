@@ -1,3 +1,4 @@
 flespi-gateway
 requests
 numpydoc
+dotenv
