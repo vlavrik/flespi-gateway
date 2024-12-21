@@ -1,6 +1,6 @@
 # Flespi gateway python library
 
-[![Build Status](https://travis-ci.com/vlavrik/flespi-gateway.svg?branch=main)](https://travis-ci.com/vlavrik/flespi-gateway)
+[![Build Status](https://app.travis-ci.com/vlavrik/flespi-gateway.svg?token=USLwrTQJMX5d9CWabmYY&branch=main)](https://travis-ci.com/vlavrik/flespi-gateway)
 [![Documentation Status](https://readthedocs.org/projects/flespi-gateway/badge/?version=latest)](https://flespi-gateway.readthedocs.io/en/latest/?badge=latest)
 ![PyPI](https://img.shields.io/pypi/v/flespi-gateway?label=flespi-gateway)
 
