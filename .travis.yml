@@ -6,7 +6,7 @@ install:
   - pip install -r requirements.txt
   - pip install .
 env:
-  - FLESPI_TOKEN=***REMOVED***
-  - DEVICE=549341
+  - FLESPI_TOKEN
+  - DEVICE
 script:
   - pytest
