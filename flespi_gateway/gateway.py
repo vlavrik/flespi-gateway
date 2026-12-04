@@ -1,19 +1,15 @@
-"""The Gateway API (full-stack API for telematics devices) provides methods
-to create and manage the flespi telematics hub that jointly provide the
-end-to-end communication between the GPS trackers and your target application.
-This module covers an API for a Device instance of flespi platform.
+"""Client for the device endpoints of the flespi gateway REST API.
 
-Devices is a virtual representations of the physical trackers on the flespi platform.
-It allows organizing messages by device (ident), remote device configuration,
-dedicated long-term storage, access to telemetry.
+In flespi, a *device* is the virtual counterpart of a physical tracker. It
+keeps the messages the tracker sends in long-term storage, holds the latest
+value of every parameter as telemetry, logs connections and errors, and
+stores the tracker's remote settings. See
+`flespi devices <https://flespi.com/flespi-devices>`_.
 
-More information on `devices <https://flespi.com/flespi-devices>`_ can be
-found on official webpage of a platform.
-
-Every request uses one HTTP session with a timeout, and retries rate-limited
-(429) and server-error (5xx) responses with exponential backoff. A request that
-still fails raises :class:`FlespiError`; methods never return ``None`` for a
-failed request.
+:class:`Device` wraps these endpoints for one device. Its requests share one
+HTTP session, each has a timeout, and rate-limited (429) and server-error
+(5xx) responses are retried with exponential backoff. A request that still
+fails raises a :class:`FlespiError` subclass; methods never return ``None``.
 """
 
 import json
@@ -39,16 +35,27 @@ class FlespiError(Exception):
 
 
 class FlespiAPIError(FlespiError):
-    """The flespi API answered with an error status (after any retries).
+    """The flespi API answered with an error, after any retries.
+
+    Also raised when a successful response has a body that is not JSON.
 
     Attributes
     ----------
-    status_code : int
-        HTTP status of the final response.
+    status_code : int or None
+        HTTP status of the final response, or ``None`` if the retries ran out
+        without one.
     reason : str
         Error details from the response body, if any.
     path : str
-        API path that was requested.
+        API path that was requested, e.g. ``/gw/devices/123/messages``.
+
+    Examples
+    --------
+    >>> try:
+    ...     device.get_telemetry()
+    ... except FlespiAPIError as exc:
+    ...     if exc.status_code == 401:
+    ...         ...  # token invalid or expired
     """
 
     def __init__(self, status_code, reason, path):
@@ -59,7 +66,7 @@ class FlespiAPIError(FlespiError):
 
 
 class FlespiConnectionError(FlespiError):
-    """The request never got an HTTP response: network failure or timeout (after any retries)."""
+    """No HTTP response was received, after any retries: a network failure or a timeout."""
 
 
 def _error_reason(response):
@@ -73,32 +80,39 @@ def _error_reason(response):
 
 
 class Device:
-    """Registered device represents an IoT or telematics tracking equipment
-    capable of sending messages to the channel (an entry point to the telematics hub.
-    The most important attributes of a device are device type and configuration.
-    Device type corresponds to the device model. Remember, you must have at least
-    one channel in the gateway that works over the same protocol as the given device type.
-    If you have several channels working over the same protocol, you can connect the device to any of them.
-    Device type defines the schema of the device configuration. Device configuration is a JSON object with fields.
-    The full description of the devices API under following `link <https://flespi.io/docs/#/gw/devices>`_
+    """Client for one flespi device.
+
+    Reads the device's messages, telemetry, connections, logs, raw packets and
+    settings through the `devices API <https://flespi.io/docs/#/gw/devices>`_.
+    Every method sends one GET request (``iter_messages_since`` sends one per
+    batch) and returns the decoded JSON response.
+
+    Use the device as a context manager, or call :meth:`close`, to release its
+    HTTP session.
 
     Parameters
     ----------
     device_number : int
-        The unique identifier for the device within the Flespi platform.
+        Id of the device in flespi (not the tracker's IMEI).
     flespi_token : str
-        A valid Flespi token for authentication with the Flespi API.
+        flespi token with access to the device.
     timeout : float or tuple of float, optional
-        Seconds to wait for the server, as ``(connect, read)`` or one number for
-        both. Defaults to ``(10, 60)``.
+        Seconds to wait for the server, as a ``(connect, read)`` tuple or one
+        number for both. Defaults to ``(10, 60)``.
     retries : int, optional
-        How many times to retry a request after a connection error or a 429/5xx
-        response. Defaults to 3. ``0`` disables retries.
+        How many times to retry a request after a connection error, a timeout,
+        or a 429, 500, 502, 503 or 504 response. Defaults to 3. ``0`` disables
+        retries.
     backoff_factor : float, optional
-        Exponential backoff between retries (``backoff_factor * 2 ** (retry - 1)``
-        seconds). A ``Retry-After`` header from the server takes precedence.
+        Sets the wait between retries: none before the first retry, then
+        ``backoff_factor * 2 ** (n - 1)`` seconds before retry ``n``, at most
+        120 seconds. With the defaults the waits are 0, 2 and 4 seconds. A
+        ``Retry-After`` header from the server takes precedence.
     session : requests.Session, optional
-        Session to send requests with. One is created (with retries) if omitted.
+        Session to send requests with, e.g. to add proxies. If given,
+        `retries` and `backoff_factor` are ignored, so configure retries on the
+        session yourself, and :meth:`close` closes it. If omitted, a session
+        with retries is created.
     base_url : str, optional
         API root. Defaults to ``https://flespi.io``.
 
@@ -234,25 +248,26 @@ class Device:
     # History and State
     def get_messages(self, data=None, params=None):
         """
-        Retrieve messages currently accumulated in the device storage.
+        Retrieve messages from the device storage.
 
-        All filtering options must be passed via the Flespi ``data`` query argument.
-        Prefer the ``data`` parameter with keys such as ``from``, ``to``, ``count``,
-        ``fields``, ``filter``, ``reverse``, and ``generalize``.
+        flespi takes every query option in one JSON-encoded ``data`` argument.
+        Pass them as a dict in `data`, with keys such as ``from``, ``to``,
+        ``count``, ``fields``, ``filter``, ``reverse`` and ``generalize``.
+        Without options, flespi applies its own defaults. To read a long period,
+        use :meth:`iter_messages_since`, which pages through it.
 
         Parameters
         ----------
         data : dict, optional
-            Message query options sent as ``?data={...}`` to the Flespi API.
+            Query options, sent as ``?data={...}``.
         params : dict, optional
             Legacy form with a pre-encoded ``data`` key, e.g.
-            ``{'data': '{"from": 1, "to": 2}'}``.
+            ``{'data': '{"from": 1, "to": 2}'}``. Overrides `data`.
 
         Returns
         -------
         dict
-            API response with a ``result`` list of messages, sorted by timestamp
-            for a single device.
+            API response with a ``result`` list of messages sorted by timestamp.
 
         Raises
         ------
@@ -276,34 +291,50 @@ class Device:
         """
         Yield batches of device messages in chronological order.
 
-        Always passes explicit ``from`` and ``to`` bounds to the API for efficient
-        retrieval on large device storages. A failed page raises instead of
-        ending the iteration early, so callers never mistake a partial result
+        Every request has explicit ``from`` and ``to`` bounds, which keeps it
+        fast on large device storages. Each batch starts just after the
+        timestamp of the previous batch's last message. The iteration stops
+        when a batch has fewer than `count` messages. A failed request raises
+        instead of ending the iteration, so a partial result is never mistaken
         for a complete one.
 
         Parameters
         ----------
         from_ts : float
-            Start of the time window (unix UTC).
+            Start of the time window, as a Unix timestamp (UTC).
         to_ts : float, optional
-            End of the time window (unix UTC). Defaults to current time.
+            End of the time window, as a Unix timestamp (UTC). Defaults to now.
         count : int, optional
-            Maximum messages per API request.
+            Maximum messages per request. Defaults to 1000.
         fields : str, optional
-            Comma-separated field list passed to the API ``fields`` parameter.
+            Comma-separated list of message fields to return, e.g.
+            ``'timestamp,position.latitude,position.longitude'``. Defaults to
+            all fields. Keep ``timestamp`` in the list: paging needs it.
         **extra
-            Additional keys forwarded into the API ``data`` payload
-            (e.g. ``filter``). They cannot override ``from``, ``to`` or ``count``.
+            Other keys for the API ``data`` payload, e.g. ``filter``. They
+            cannot override ``from``, ``to`` or ``count``.
 
         Yields
         ------
-        list
-            A batch of message dicts from the API ``result`` list.
+        list of dict
+            Up to `count` messages from the API ``result`` list.
 
         Raises
         ------
         FlespiError
-            A page request failed.
+            A request failed.
+
+        Notes
+        -----
+        If several messages share the timestamp of the last message in a
+        batch, the ones that did not fit in that batch are skipped. A larger
+        `count` makes this unlikely.
+
+        Examples
+        --------
+        >>> for batch in device.iter_messages_since(from_ts=1700000000):
+        ...     for message in batch:
+        ...         print(message['timestamp'])
         """
         if to_ts is None:
             to_ts = time.time()
