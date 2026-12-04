@@ -23,3 +23,14 @@ The source code is on `GitHub <https://github.com/vlavrik/flespi-gateway>`_::
 
 ``tests/test_gateway.py`` runs against the live flespi API and needs the
 ``FLESPI_TOKEN`` and ``DEVICE`` environment variables.
+
+Build the documentation
+-----------------------
+
+The documentation is built with Sphinx::
+
+    $ python3 -m pip install -e . -r docs/requirements.txt
+    $ sphinx-build -W -b html docs/source docs/build/html
+
+Read the Docs rebuilds it from ``main`` on every push, using
+``.readthedocs.yml``.
