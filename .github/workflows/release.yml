@@ -1,0 +1,52 @@
+# Publishes to PyPI when a version tag (v0.1.2, v1.0.0, ...) is pushed.
+# Uses PyPI Trusted Publishing: no API token is stored anywhere.
+# PyPI side: project settings -> Publishing -> GitHub publisher with
+# owner vlavrik, repository flespi-gateway, workflow release.yml, environment pypi.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/flespi-gateway/
+    permissions:
+      id-token: write  # lets PyPI verify this workflow run
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Check the tag matches the package version
+        run: |
+          version=$(python -c "import re, pathlib; print(re.search(r\"__version__ = '([^']+)'\", pathlib.Path('flespi_gateway/__init__.py').read_text()).group(1))")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match __version__ $version"
+            exit 1
+          fi
+
+      - name: Run the tests
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          python -m pytest tests/test_http.py tests/test_messages.py
+
+      - name: Build and check the distributions
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
