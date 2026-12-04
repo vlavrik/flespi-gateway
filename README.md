@@ -59,6 +59,15 @@ $ python3 -m pip install flespi-gateway
 
 Flespi gateway supports Python 3.9+.
 
+## Releasing
+
+Releases are published to PyPI by GitHub Actions with [Trusted Publishing](https://docs.pypi.org/trusted-publishers/), so no API token is needed.
+
+1. Set `__version__` in `flespi_gateway/__init__.py` and add a changelog entry below.
+2. Commit, then tag and push: `git tag -a v0.1.2 -m "flespi-gateway 0.1.2" && git push origin main v0.1.2`.
+
+The [release workflow](.github/workflows/release.yml) checks that the tag matches `__version__`, runs the tests, builds the package and uploads it.
+
 ## Changelog
 
 ### 0.1.1
