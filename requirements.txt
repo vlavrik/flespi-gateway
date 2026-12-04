@@ -1,4 +1,1 @@
-flespi-gateway
-requests
-numpydoc
-python-dotenv
+-e .[dev]

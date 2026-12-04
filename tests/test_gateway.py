@@ -1,18 +1,23 @@
 import unittest
 import os
-from dotenv import load_dotenv
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 from flespi_gateway.gateway import Device
 
-# Load environment variables from .env file
-load_dotenv()
-
+@unittest.skipUnless(
+    os.environ.get('FLESPI_TOKEN') and os.environ.get('DEVICE'),
+    'FLESPI_TOKEN and DEVICE env vars required for integration tests',
+)
 class TestDevice(unittest.TestCase):
     def setUp(self):
-        FLESPI_TOKEN = os.environ.get('FLESPI_TOKEN', None)
-        FLESPI_DEVICE_NUMBER = int(os.environ.get('DEVICE', None))
-        self.dv = Device(device_number=FLESPI_DEVICE_NUMBER, flespi_token=FLESPI_TOKEN)
-        # print(FLESPI_TOKEN)
-        print(FLESPI_DEVICE_NUMBER)
+        flespi_token = os.environ['FLESPI_TOKEN']
+        device_number = int(os.environ['DEVICE'])
+        self.dv = Device(device_number=device_number, flespi_token=flespi_token)
 
     def test_telemetry(self):
         telemetry = self.dv.get_telemetry()

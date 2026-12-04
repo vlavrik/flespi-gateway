@@ -175,44 +175,100 @@ class Device:
         return self._perform_get_request(link).json()
 
     # History and State
-    def get_messages(self, params=None):
+    def get_messages(self, data=None, params=None):
         """
         Retrieve messages currently accumulated in the device storage.
 
-        This method accesses the device's message storage on the Flespi platform to retrieve messages. By default, without specifying any parameters, it returns all messages currently stored for the device. The storage and retention of messages are governed by the 'messages_ttl' (time to live) and 'messages_rotate' fields in the device configuration, which define the duration and quantity of messages stored, respectively.
-
-        The 'params' argument allows for filtering and customization of the query, supporting operations like searching for specific messages, retrieving all messages, and performing basic generalization mathematics through the 'generalize' API call parameter.
+        All filtering options must be passed via the Flespi ``data`` query argument.
+        Prefer the ``data`` parameter with keys such as ``from``, ``to``, ``count``,
+        ``fields``, ``filter``, ``reverse``, and ``generalize``.
 
         Parameters
         ----------
+        data : dict, optional
+            Message query options sent as ``?data={...}`` to the Flespi API.
         params : dict, optional
-            A dictionary containing parameters to filter and customize the message retrieval. Supports a wide range of filtering options, including time ranges, message types, and the 'generalize' parameter for data aggregation and simplification. If None (default), all stored messages for the device are retrieved.
+            Legacy form with a pre-encoded ``data`` key, e.g.
+            ``{'data': '{"from": 1, "to": 2}'}``.
 
         Returns
         -------
-        messages : dict or None
-            A dictionary containing the retrieved messages, sorted by timestamp. If messages are requested from multiple devices simultaneously, the output will not have a specific sort order. Returns None if an error occurred during the request.
+        dict or None
+            API response with a ``result`` list of messages, sorted by timestamp
+            for a single device. Returns None if the request failed.
 
         Examples
         --------
-        >>> params = {'from': 1609581600, 'to': 1609588800, 'fields': 'position,speed', 'generalize': 'avg,60'}
-        >>> messages = device.get_messages(params=params)
-        >>> print(messages)
-        {'messages': [{'timestamp': 1609581700, 'position': {...}, 'speed': 45}, ...]}
-
-        Notes
-        -----
-        - The structure and content of the returned messages dictionary may vary depending on the data available on the Flespi platform for the user's account and the specified parameters.
-        - The 'messages_ttl' and 'messages_rotate' configuration fields of the device determine the longevity and volume of messages stored, impacting the availability of historical data.
-        - When retrieving messages from multiple devices simultaneously, consider implementing client-side sorting if a specific order is required.
-
-        See Also
-        --------
-        get_settings : For retrieving the current configuration of the device, including 'messages_ttl' and 'messages_rotate' fields.
+        >>> data = {'from': 1609581600, 'to': 1609588800, 'count': 1000}
+        >>> messages = device.get_messages(data=data)
         """
         link = self._build_url('messages')
-        messages = self._perform_get_request(link=link)
-        return messages.json()
+        if params is not None:
+            query_params = params
+        elif data is not None:
+            query_params = {'data': json.dumps(data)}
+        else:
+            query_params = None
+        response = self._perform_get_request(link=link, params=query_params)
+        if response is None:
+            return None
+        return response.json()
+
+    def iter_messages_since(self, from_ts, to_ts=None, count=1000, fields=None, **extra):
+        """
+        Yield batches of device messages in chronological order.
+
+        Always passes explicit ``from`` and ``to`` bounds to the API for efficient
+        retrieval on large device storages.
+
+        Parameters
+        ----------
+        from_ts : float
+            Start of the time window (unix UTC).
+        to_ts : float, optional
+            End of the time window (unix UTC). Defaults to current time.
+        count : int, optional
+            Maximum messages per API request.
+        fields : str, optional
+            Comma-separated field list passed to the API ``fields`` parameter.
+        **extra
+            Additional keys forwarded into the API ``data`` payload
+            (e.g. ``filter``, ``reverse``).
+
+        Yields
+        ------
+        list
+            A batch of message dicts from the API ``result`` list.
+        """
+        import time
+
+        if to_ts is None:
+            to_ts = time.time()
+
+        cursor = from_ts
+        while cursor < to_ts:
+            data = {'from': cursor, 'to': to_ts, 'count': count}
+            if fields is not None:
+                data['fields'] = fields
+            data.update(extra)
+
+            result = self.get_messages(data=data)
+            if not result:
+                break
+
+            messages = result.get('result') or []
+            if not messages:
+                break
+
+            yield messages
+
+            if len(messages) < count:
+                break
+
+            last_ts = messages[-1]['timestamp']
+            cursor = last_ts + 1e-6
+            if cursor >= to_ts:
+                break
 
     def get_telemetry(self):
         """
