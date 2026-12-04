@@ -1,18 +1,22 @@
-.. _api:
+API reference
+=============
 
-Python API documentation
-========================
+flespi_gateway.gateway
+----------------------
 
-flespi_gateway\.gateway module
-------------------------------
+.. module:: flespi_gateway.gateway
 
-.. automodule:: flespi_gateway.gateway
-    :members:
-    :undoc-members:
+.. autoclass:: Device
+   :members:
 
-flespi_gateway\.utils module
-----------------------------
+.. autoexception:: FlespiError
+
+.. autoexception:: FlespiAPIError
+
+.. autoexception:: FlespiConnectionError
+
+flespi_gateway.utils
+--------------------
 
 .. automodule:: flespi_gateway.utils
-    :members:
-    :undoc-members:
+   :members:

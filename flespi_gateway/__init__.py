@@ -2,6 +2,6 @@
 
 from flespi_gateway.gateway import Device, FlespiAPIError, FlespiConnectionError, FlespiError
 
-__version__ = '0.1.0'
+__version__ = '0.1.1'
 
 __all__ = ['Device', 'FlespiAPIError', 'FlespiConnectionError', 'FlespiError', '__version__']

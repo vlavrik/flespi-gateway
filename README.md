@@ -1,7 +1,10 @@
 # Flespi gateway python library
 
-[![Documentation Status](https://readthedocs.org/projects/flespi-gateway/badge/?version=latest)](https://flespi-gateway.readthedocs.io/en/latest/?badge=latest)
-![PyPI](https://img.shields.io/pypi/v/flespi-gateway?label=flespi-gateway)
+[![PyPI version](https://img.shields.io/pypi/v/flespi-gateway)](https://pypi.org/project/flespi-gateway/)
+[![Python versions](https://img.shields.io/pypi/pyversions/flespi-gateway)](https://pypi.org/project/flespi-gateway/)
+[![Documentation Status](https://readthedocs.org/projects/flespi-gateway/badge/?version=latest)](https://flespi-gateway.readthedocs.io/en/latest/)
+[![CI](https://github.com/vlavrik/flespi-gateway/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vlavrik/flespi-gateway/actions/workflows/ci.yml)
+[![License](https://img.shields.io/pypi/l/flespi-gateway)](https://github.com/vlavrik/flespi-gateway/blob/main/LICENSE)
 
 **flespi-gateway** is a Python wrapper for the device endpoints of the [flespi](https://flespi.com) gateway REST API.
 
@@ -58,6 +61,11 @@ Flespi gateway supports Python 3.9+.
 
 ## Changelog
 
+### 0.1.1
+
+- Documentation builds again on Read the Docs, with usage and API reference pages.
+- PyPI page lists supported Python versions and links to the documentation, source and issues.
+
 ### 0.1.0
 
 #### Breaking changes
@@ -75,4 +83,6 @@ Flespi gateway supports Python 3.9+.
 - `flespi_gateway.utils` uses the standard library's `zoneinfo`. `pytz` is no longer needed.
 - `Device` can be used as a context manager, and has a `close()` method.
 
-## API Reference and User Guide available on [Read the Docs](https://flespi-gateway.readthedocs.io)
+## Documentation
+
+The user guide and API reference are on [Read the Docs](https://flespi-gateway.readthedocs.io).

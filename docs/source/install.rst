@@ -1,36 +1,25 @@
 .. _install:
 
-Installation of Flespi Gateway
-==============================
+Installation
+============
 
-This part of the documentation covers the installation of flespi-gateway.
-The first step to using any software package is getting it properly installed.
-
-
-PyPi installation of flespi-gateway
----------------------------------------
-
-To install flespi-gateway, run the following command in your terminal of choice::
+Install flespi-gateway from PyPI::
 
     $ python3 -m pip install flespi-gateway
 
-Get the Source Code
--------------------
+Or with uv::
 
-flespi-gateway is actively developed on GitHub, where the code is
-`always available <https://github.com/vlavrik/flespi-gateway>`_.
+    $ uv add flespi-gateway
 
-You can either clone the public repository::
+From source
+-----------
 
-    $ git clone git://github.com/vlavrik/flespi-gateway.git
+The source code is on `GitHub <https://github.com/vlavrik/flespi-gateway>`_::
 
-Or, download the `tarball <https://codeload.github.com/vlavrik/flespi-gateway/legacy.tar.gz/main>`_::
-
-    $ curl -OL https://github.com/vlavrik/flespi-gateway/tarball/master
-    # optionally, zipball is also available (for Windows users).
-
-Once you have a copy of the source, you can embed it in your own Python
-package, or install it into your site-packages easily::
-
+    $ git clone https://github.com/vlavrik/flespi-gateway.git
     $ cd flespi-gateway
-    $ python3 -m pip install .
+    $ python3 -m pip install -e ".[dev]"
+    $ python3 -m pytest tests/test_http.py tests/test_messages.py
+
+``tests/test_gateway.py`` runs against the live flespi API and needs the
+``FLESPI_TOKEN`` and ``DEVICE`` environment variables.
