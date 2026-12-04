@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import MagicMock, patch
 
-from flespi_gateway.gateway import Device
+from flespi_gateway.gateway import Device, FlespiAPIError
 
 TOKEN = 'a' * 64
 DEVICE_ID = 549341
@@ -18,15 +18,17 @@ def _mock_response(payload, status_code=200):
 class TestGetMessages(unittest.TestCase):
     def setUp(self):
         self.device = Device(device_number=DEVICE_ID, flespi_token=TOKEN)
+        patcher = patch.object(self.device.session, 'get')
+        self.mock_get = patcher.start()
+        self.addCleanup(patcher.stop)
 
-    @patch('flespi_gateway.gateway.requests.get')
-    def test_passes_data_as_json_query_param(self, mock_get):
-        mock_get.return_value = _mock_response({'result': []})
+    def test_passes_data_as_json_query_param(self):
+        self.mock_get.return_value = _mock_response({'result': []})
 
         self.device.get_messages(data={'from': 1000, 'to': 2000, 'count': 100})
 
-        mock_get.assert_called_once()
-        call_kwargs = mock_get.call_args
+        self.mock_get.assert_called_once()
+        call_kwargs = self.mock_get.call_args
         self.assertEqual(
             call_kwargs[0][0],
             f'https://flespi.io/gw/devices/{DEVICE_ID}/messages',
@@ -36,23 +38,30 @@ class TestGetMessages(unittest.TestCase):
             {'data': json.dumps({'from': 1000, 'to': 2000, 'count': 100})},
         )
 
-    @patch('flespi_gateway.gateway.requests.get')
-    def test_legacy_params_with_data_key(self, mock_get):
-        mock_get.return_value = _mock_response({'result': []})
+    def test_legacy_params_with_data_key(self):
+        self.mock_get.return_value = _mock_response({'result': []})
         params = {'data': '{"from":1,"to":2}'}
 
         self.device.get_messages(params=params)
 
-        mock_get.assert_called_once()
-        self.assertEqual(mock_get.call_args[1]['params'], params)
+        self.mock_get.assert_called_once()
+        self.assertEqual(self.mock_get.call_args[1]['params'], params)
 
-    @patch('flespi_gateway.gateway.requests.get')
-    def test_returns_none_on_http_error(self, mock_get):
-        mock_get.return_value = _mock_response({'errors': 'bad'}, status_code=400)
+    def test_raises_on_http_error(self):
+        self.mock_get.return_value = _mock_response({'errors': 'bad'}, status_code=400)
 
-        result = self.device.get_messages(data={'from': 1, 'to': 2})
+        with self.assertRaises(FlespiAPIError) as ctx:
+            self.device.get_messages(data={'from': 1, 'to': 2})
+        self.assertEqual(ctx.exception.status_code, 400)
 
-        self.assertIsNone(result)
+    def test_every_request_has_timeout_and_auth(self):
+        self.mock_get.return_value = _mock_response({'result': []})
+
+        self.device.get_messages(data={'from': 1, 'to': 2})
+
+        kwargs = self.mock_get.call_args[1]
+        self.assertEqual(kwargs['timeout'], (10, 60))
+        self.assertEqual(kwargs['headers']['Authorization'], f'FlespiToken {TOKEN}')
 
 
 class TestIterMessagesSince(unittest.TestCase):
@@ -99,6 +108,28 @@ class TestIterMessagesSince(unittest.TestCase):
         batches = list(self.device.iter_messages_since(from_ts=1000, to_ts=2000))
 
         self.assertEqual(batches, [])
+
+    @patch.object(Device, 'get_messages')
+    def test_extra_cannot_override_bounds(self, mock_get_messages):
+        mock_get_messages.return_value = {'result': []}
+
+        list(self.device.iter_messages_since(from_ts=1000, to_ts=2000, count=10, filter='x', to=9999))
+
+        data = mock_get_messages.call_args[1]['data']
+        self.assertEqual((data['from'], data['to'], data['count'], data['filter']), (1000, 2000, 10, 'x'))
+
+    @patch.object(Device, 'get_messages')
+    def test_failed_page_raises_instead_of_stopping(self, mock_get_messages):
+        mock_get_messages.side_effect = [
+            {'result': [{'timestamp': 1000 + i} for i in range(10)]},
+            FlespiAPIError(503, 'unavailable', '/gw/devices/1/messages'),
+        ]
+
+        received = []
+        with self.assertRaises(FlespiAPIError):
+            for batch in self.device.iter_messages_since(from_ts=1000, to_ts=3000, count=10):
+                received.extend(batch)
+        self.assertEqual(len(received), 10)
 
 
 if __name__ == '__main__':

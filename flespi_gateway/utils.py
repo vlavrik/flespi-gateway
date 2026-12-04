@@ -1,11 +1,9 @@
 """Helpers to work with python wrapper of flespi api
 """
 
-
 from datetime import datetime
-import pytz
+from zoneinfo import ZoneInfo
 
-#logging.info('Admin logged in')
 
 def convert_unix_ts(timestamp, timezone="Europe/Berlin"):
     """Utility function to help converting flespi utc unix time output to human readable.
@@ -16,29 +14,28 @@ def convert_unix_ts(timestamp, timezone="Europe/Berlin"):
         Unix time generated py flespi platform.
 
     timezone : str
-        Time zone of the user. Defaoults to: Europe/Berlin
+        IANA time zone of the user. Defaults to: Europe/Berlin
 
     Returns
     -------
     date : str
         Human readable time with a following format: %Y-%m-%d %H:%M:%S
     """
-
-    timezone = pytz.timezone(timezone)
-    date = datetime.fromtimestamp(timestamp, timezone)
-
+    date = datetime.fromtimestamp(timestamp, ZoneInfo(timezone))
     return date.strftime('%Y-%m-%d %H:%M:%S')
 
 
 def convert_human_ts(timestamp, timezone="Europe/Berlin"):
     """Utility function to help converting user given timestamp to flespi utc unix time.
 
-
     Parameters
     ----------
     timestamp : str
         Human readable timestamp.
         The following format is supported `2021-01-02 10:00:00`.
+
+    timezone : str
+        IANA time zone the timestamp is in. Defaults to: Europe/Berlin
 
     Returns
     -------
@@ -51,7 +48,5 @@ def convert_human_ts(timestamp, timezone="Europe/Berlin"):
     >>> print(ts)
     1609578000
     """
-    timezone = pytz.timezone(timezone)
-    date_time_obj = datetime.strptime(timestamp, '%Y-%m-%d %H:%M:%S')
-    timezone_date_time_obj = timezone.localize(date_time_obj)
-    return int(timezone_date_time_obj.timestamp())
+    date_time_obj = datetime.strptime(timestamp, '%Y-%m-%d %H:%M:%S').replace(tzinfo=ZoneInfo(timezone))
+    return int(date_time_obj.timestamp())
