@@ -49,15 +49,19 @@ except FlespiAPIError as exc:
         ...  # token invalid or expired
 ```
 
-## Installing Flespi gateway and Supported Versions
+## Installation
 
-Flespi gateway is available on PyPI:
+flespi-gateway is available on PyPI and supports Python 3.9+:
 
 ```console
 $ python3 -m pip install flespi-gateway
 ```
 
-Flespi gateway supports Python 3.9+.
+or with [uv](https://docs.astral.sh/uv/):
+
+```console
+$ uv add flespi-gateway
+```
 
 ## Releasing
 
