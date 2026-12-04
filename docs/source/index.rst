@@ -38,3 +38,4 @@ Links
 - Source code: https://github.com/vlavrik/flespi-gateway
 - Issue tracker: https://github.com/vlavrik/flespi-gateway/issues
 - PyPI: https://pypi.org/project/flespi-gateway/
+- Changelog: https://github.com/vlavrik/flespi-gateway#changelog
