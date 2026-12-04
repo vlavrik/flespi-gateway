@@ -70,6 +70,11 @@ The [release workflow](.github/workflows/release.yml) checks that the tag matche
 
 ## Changelog
 
+### 0.1.2
+
+- Releases are published from GitHub Actions with PyPI Trusted Publishing. The README describes the release process.
+- No code changes.
+
 ### 0.1.1
 
 - Documentation builds again on Read the Docs, with usage and API reference pages.
