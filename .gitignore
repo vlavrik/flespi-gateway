@@ -132,3 +132,7 @@ dmypy.json
 dist.txt
 sandbox.ipynb
 .vscode/
+# macOS and local publishing credentials
+.DS_Store
+._*
+.pypirc
